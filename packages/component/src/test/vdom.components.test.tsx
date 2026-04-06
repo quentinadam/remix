@@ -200,5 +200,46 @@ describe('vnode rendering', () => {
       expect(document.head.querySelector('script[type="application/ld+json"]')).toBeNull()
       expect(container.innerHTML).toBe('')
     })
+
+    it('re-renders child component when parent updates even if child props have not changed', () => {
+      let container = document.createElement('div')
+      let childRenderCount = 0
+
+      function Child() {
+        return () => {
+          childRenderCount++
+          return <span>child render {childRenderCount}</span>
+        }
+      }
+
+      let parentUpdate = () => {}
+      function Parent(handle: Handle) {
+        let count = 0
+        parentUpdate = () => {
+          count++
+          handle.update()
+        }
+        return () => (
+          <div>
+            <span>parent {count}</span>
+            <Child />
+          </div>
+        )
+      }
+
+      let root = createRoot(container)
+      root.render(<Parent />)
+      expect(childRenderCount).toBe(1)
+      expect(container.innerHTML).toBe(
+        '<div><span>parent 0</span><span>child render 1</span></div>',
+      )
+
+      parentUpdate()
+      root.flush()
+      expect(childRenderCount).toBe(2)
+      expect(container.innerHTML).toBe(
+        '<div><span>parent 1</span><span>child render 2</span></div>',
+      )
+    })
   })
 })
